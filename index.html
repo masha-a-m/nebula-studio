@@ -6,6 +6,14 @@
   <title>NEBULA STUDIO | Creative Agency</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://esm.sh/three@0.128.0"
+      }
+    }
+  </script>
   <style>
     /* custom smooth scroll & hide default cursor for part of aesthetic */
     * {
@@ -50,389 +58,375 @@
       background: #ff3366;
       border-radius: 10px;
     }
+    /* smooth scrolling */
+    html {
+      scroll-behavior: smooth;
+    }
+    /* page transitions */
+    .page {
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+    .page-hidden {
+      opacity: 0;
+      transform: translateY(20px);
+      pointer-events: none;
+      position: absolute;
+      width: 100%;
+    }
+    .page-visible {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
   </style>
 </head>
-<body>
-  <div id="root"></div>
+<body class="overflow-x-hidden">
+  <div id="three-container" class="fixed top-0 left-0 w-full h-full -z-10"></div>
+  
+  <!-- Custom Cursors -->
+  <div class="custom-cursor"></div>
+  <div class="custom-cursor custom-cursor-follow"></div>
+  
+  <!-- Navigation -->
+  <nav class="fixed top-0 left-0 w-full flex justify-between items-center px-8 py-6 md:px-16 z-50 mix-blend-difference transition-all duration-300">
+    <div class="text-white text-2xl font-bold tracking-tighter cursor-pointer" data-page="Home">
+      NEBULA<span class="text-[#ff3366]">//</span>
+    </div>
+    <div class="hidden md:flex gap-10 text-white/80 text-sm font-mono tracking-wider">
+      <button class="nav-btn transition-colors hover:text-[#ff3366]" data-page="Home">Home</button>
+      <button class="nav-btn transition-colors hover:text-[#ff3366]" data-page="Work">Work</button>
+      <button class="nav-btn transition-colors hover:text-[#ff3366]" data-page="Services">Services</button>
+      <button class="nav-btn transition-colors hover:text-[#ff3366]" data-page="About">About</button>
+      <button class="nav-btn transition-colors hover:text-[#ff3366]" data-page="Contact">Contact</button>
+    </div>
+    <button class="bg-white/10 backdrop-blur-sm px-5 py-2 rounded-full text-sm text-white border border-white/30 hover:bg-[#ff3366]/80 transition" data-page="Contact">
+      Let's Talk
+    </button>
+  </nav>
 
-  <script type="importmap">
-    {
-      "imports": {
-        "react": "https://esm.sh/react@18.2.0",
-        "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
-        "framer-motion": "https://esm.sh/framer-motion@11.0.2",
-        "three": "https://esm.sh/three@0.128.0"
-      }
-    }
-  </script>
+  <!-- Page Content -->
+  <main id="app" class="relative z-10"></main>
+  
+  <footer class="text-center py-8 text-white/30 text-xs relative z-10">
+    NEBULA STUDIO — IMMERSIVE CREATIVE AGENCY
+  </footer>
 
   <script type="module">
-    import React from 'react';
-    import { createRoot } from 'react-dom/client';
-    import { motion, AnimatePresence } from 'framer-motion';
     import * as THREE from 'three';
 
-    // ---- Three.js Background Component (Interactive Particle Galaxy) ----
-    const ThreeBackground = () => {
-      const containerRef = React.useRef(null);
-      const particlesRef = React.useRef(null);
+    // ---- Three.js Background ----
+    const initThreeBackground = () => {
+      const container = document.getElementById('three-container');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x050510);
+      const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+      camera.position.set(0, 0, 12);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(window.devicePixelRatio);
+      container.appendChild(renderer.domElement);
       
-      React.useEffect(() => {
-        if (!containerRef.current) return;
-        const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x050510);
-        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
-        camera.position.set(0, 0, 12);
-        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.setPixelRatio(window.devicePixelRatio);
-        containerRef.current.appendChild(renderer.domElement);
+      // create dynamic particle system
+      const particlesGeometry = new THREE.BufferGeometry();
+      const particlesCount = 1800;
+      const posArray = new Float32Array(particlesCount * 3);
+      const colorArray = new Float32Array(particlesCount * 3);
+      
+      for(let i = 0; i < particlesCount; i++) {
+        const radius = 4 + Math.random() * 5;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        posArray[i*3] = radius * Math.sin(phi) * Math.cos(theta);
+        posArray[i*3+1] = radius * Math.sin(phi) * Math.sin(theta) * 0.8;
+        posArray[i*3+2] = radius * Math.cos(phi) - 2;
         
-        // create dynamic particle system
-        const particlesGeometry = new THREE.BufferGeometry();
-        const particlesCount = 1800;
-        const posArray = new Float32Array(particlesCount * 3);
-        const colorArray = new Float32Array(particlesCount * 3);
-        
-        for(let i = 0; i < particlesCount; i++) {
-          // spherical distribution with some randomness
-          const radius = 4 + Math.random() * 5;
-          const theta = Math.random() * Math.PI * 2;
-          const phi = Math.acos(2 * Math.random() - 1);
-          posArray[i*3] = radius * Math.sin(phi) * Math.cos(theta);
-          posArray[i*3+1] = radius * Math.sin(phi) * Math.sin(theta) * 0.8;
-          posArray[i*3+2] = radius * Math.cos(phi) - 2;
-          
-          // colors: pink, purple, cyan, white
-          const colorChoice = Math.random();
-          if(colorChoice < 0.33) {
-            colorArray[i*3] = 1.0; colorArray[i*3+1] = 0.2; colorArray[i*3+2] = 0.6; // pink
-          } else if(colorChoice < 0.66) {
-            colorArray[i*3] = 0.3; colorArray[i*3+1] = 0.5; colorArray[i*3+2] = 1.0; // blue
-          } else {
-            colorArray[i*3] = 1.0; colorArray[i*3+1] = 0.9; colorArray[i*3+2] = 0.4; // warm
-          }
+        const colorChoice = Math.random();
+        if(colorChoice < 0.33) {
+          colorArray[i*3] = 1.0; colorArray[i*3+1] = 0.2; colorArray[i*3+2] = 0.6;
+        } else if(colorChoice < 0.66) {
+          colorArray[i*3] = 0.3; colorArray[i*3+1] = 0.5; colorArray[i*3+2] = 1.0;
+        } else {
+          colorArray[i*3] = 1.0; colorArray[i*3+1] = 0.9; colorArray[i*3+2] = 0.4;
         }
-        particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
-        particlesGeometry.setAttribute('color', new THREE.BufferAttribute(colorArray, 3));
-        
-        const particlesMaterial = new THREE.PointsMaterial({ size: 0.08, vertexColors: true, blending: THREE.AdditiveBlending });
-        const particlesMesh = new THREE.Points(particlesGeometry, particlesMaterial);
-        scene.add(particlesMesh);
-        particlesRef.current = particlesMesh;
-        
-        // add central glowing sphere
-        const glowGeometry = new THREE.SphereGeometry(0.8, 32, 32);
-        const glowMaterial = new THREE.MeshStandardMaterial({ color: 0xff3366, emissive: 0x441122, roughness: 0.3, metalness: 0.8 });
-        const coreSphere = new THREE.Mesh(glowGeometry, glowMaterial);
-        scene.add(coreSphere);
-        
-        // add ambient light and point lights
-        const ambientLight = new THREE.AmbientLight(0x222222);
-        scene.add(ambientLight);
-        const pointLight = new THREE.PointLight(0xff66aa, 1, 20);
-        pointLight.position.set(2, 3, 4);
-        scene.add(pointLight);
-        const pointLight2 = new THREE.PointLight(0x2266ff, 0.8);
-        pointLight2.position.set(-2, -1, 5);
-        scene.add(pointLight2);
-        
-        let time = 0;
-        const animate = () => {
-          requestAnimationFrame(animate);
-          time += 0.002;
-          if(particlesRef.current) {
-            particlesRef.current.rotation.y = time * 0.2;
-            particlesRef.current.rotation.x = Math.sin(time * 0.1) * 0.1;
-          }
-          coreSphere.rotation.x = time * 0.3;
-          coreSphere.rotation.y = time * 0.5;
-          camera.position.x += (0 - camera.position.x) * 0.05;
-          camera.position.y += (Math.sin(time * 0.3) * 0.2 - camera.position.y) * 0.05;
-          camera.lookAt(0, 0, 0);
-          renderer.render(scene, camera);
-        };
-        animate();
-        
-        const handleResize = () => {
-          camera.aspect = window.innerWidth / window.innerHeight;
-          camera.updateProjectionMatrix();
-          renderer.setSize(window.innerWidth, window.innerHeight);
-        };
-        window.addEventListener('resize', handleResize);
-        
-        return () => {
-          window.removeEventListener('resize', handleResize);
-          if(containerRef.current && renderer.domElement) containerRef.current.removeChild(renderer.domElement);
-          renderer.dispose();
-        };
-      }, []);
+      }
+      particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+      particlesGeometry.setAttribute('color', new THREE.BufferAttribute(colorArray, 3));
       
-      return React.createElement('div', { ref: containerRef, className: "fixed top-0 left-0 w-full h-full -z-10" });
-    };
-    
-    // Custom Cursor Component
-    const CustomCursor = () => {
-      const [position, setPosition] = React.useState({ x: 0, y: 0 });
-      const [isHovering, setIsHovering] = React.useState(false);
+      const particlesMaterial = new THREE.PointsMaterial({ size: 0.08, vertexColors: true, blending: THREE.AdditiveBlending });
+      const particlesMesh = new THREE.Points(particlesGeometry, particlesMaterial);
+      scene.add(particlesMesh);
       
-      React.useEffect(() => {
-        const move = (e) => setPosition({ x: e.clientX, y: e.clientY });
-        const handleMouseOver = (e) => {
-          if(e.target.closest('a, button, .cursor-pointer')) setIsHovering(true);
-        };
-        const handleMouseOut = (e) => {
-          if(e.target.closest('a, button, .cursor-pointer')) setIsHovering(false);
-        };
-        window.addEventListener('mousemove', move);
-        document.addEventListener('mouseover', handleMouseOver);
-        document.addEventListener('mouseout', handleMouseOut);
-        return () => {
-          window.removeEventListener('mousemove', move);
-          document.removeEventListener('mouseover', handleMouseOver);
-          document.removeEventListener('mouseout', handleMouseOut);
-        };
-      }, []);
+      // add central glowing sphere
+      const glowGeometry = new THREE.SphereGeometry(0.8, 32, 32);
+      const glowMaterial = new THREE.MeshStandardMaterial({ color: 0xff3366, emissive: 0x441122, roughness: 0.3, metalness: 0.8 });
+      const coreSphere = new THREE.Mesh(glowGeometry, glowMaterial);
+      scene.add(coreSphere);
       
-      return React.createElement(React.Fragment, null,
-        React.createElement(motion.div, {
-          className: "custom-cursor",
-          animate: { x: position.x, y: position.y, scale: isHovering ? 1.8 : 1 },
-          transition: { type: "spring", stiffness: 800, damping: 28 }
-        }),
-        React.createElement(motion.div, {
-          className: "custom-cursor custom-cursor-follow",
-          animate: { x: position.x, y: position.y, scale: isHovering ? 0.6 : 1 },
-          transition: { type: "spring", stiffness: 400, damping: 40, delay: 0.02 }
-        })
-      );
-    };
-    
-    // Layout wrapper with page transitions
-    const PageTransition = ({ children }) => (
-      React.createElement(motion.div, {
-        initial: { opacity: 0, y: 20 },
-        animate: { opacity: 1, y: 0 },
-        exit: { opacity: 0, y: -20 },
-        transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] },
-        className: "relative z-10"
-      }, children)
-    );
-    
-    // Navigation Component
-    const Navbar = ({ currentPage, setPage }) => {
-      const navItems = ['Home', 'Work', 'Services', 'About', 'Contact'];
-      return React.createElement(motion.nav, {
-        initial: { y: -80, opacity: 0 },
-        animate: { y: 0, opacity: 1 },
-        transition: { duration: 0.6, type: "spring" },
-        className: "fixed top-0 left-0 w-full flex justify-between items-center px-8 py-6 md:px-16 z-50 mix-blend-difference"
-      },
-        React.createElement(motion.div, {
-          whileHover: { scale: 1.05 },
-          className: "text-white text-2xl font-bold tracking-tighter cursor-pointer",
-          onClick: () => setPage('Home')
-        }, "NEBULA", React.createElement("span", { className: "text-[#ff3366]" }, "//")),
-        React.createElement("div", { className: "hidden md:flex gap-10 text-white/80 text-sm font-mono tracking-wider" },
-          navItems.map((item) => React.createElement(motion.button, {
-            key: item,
-            whileHover: { scale: 1.1, color: '#ff3366' },
-            onClick: () => setPage(item),
-            className: `transition-colors ${currentPage === item ? 'text-[#ff3366] border-b border-[#ff3366]' : 'text-white/70'}`
-          }, item))
-        ),
-        React.createElement(motion.button, {
-          whileTap: { scale: 0.95 },
-          className: "bg-white/10 backdrop-blur-sm px-5 py-2 rounded-full text-sm text-white border border-white/30 hover:bg-[#ff3366]/80 transition",
-          onClick: () => setPage('Contact')
-        }, "Let's Talk")
-      );
-    };
-    
-    // ---- PAGE COMPONENTS ----
-    const HomePage = () => {
-      return React.createElement(PageTransition, null,
-        React.createElement("div", { className: "min-h-screen flex flex-col justify-center items-center px-6 text-center pt-24" },
-          React.createElement(motion.div, {
-            initial: { scale: 0.8, opacity: 0 },
-            animate: { scale: 1, opacity: 1 },
-            transition: { duration: 0.8, delay: 0.2 }
-          },
-            React.createElement("h1", { className: "text-6xl md:text-8xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white via-pink-300 to-purple-400" },
-              "Where Ideas", React.createElement("br", null), "Become ", React.createElement("span", { className: "text-[#ff3366]" }, "Reality")
-            )
-          ),
-          React.createElement(motion.p, {
-            initial: { y: 30, opacity: 0 },
-            animate: { y: 0, opacity: 1 },
-            transition: { delay: 0.5, duration: 0.6 },
-            className: "text-gray-300 text-lg md:text-2xl max-w-2xl mt-6 font-light"
-          }, "Award-winning creative agency crafting digital experiences that move people."),
-          React.createElement(motion.div, {
-            initial: { opacity: 0 },
-            animate: { opacity: 1 },
-            transition: { delay: 0.8 },
-            className: "flex gap-6 mt-12"
-          },
-            React.createElement(motion.button, {
-              whileHover: { scale: 1.05, boxShadow: "0 0 20px #ff3366" },
-              className: "bg-[#ff3366] text-white px-8 py-4 rounded-full font-semibold tracking-wide"
-            }, "Explore Work"),
-            React.createElement(motion.button, {
-              whileHover: { scale: 1.05 },
-              className: "border border-white/40 text-white px-8 py-4 rounded-full backdrop-blur-sm"
-            }, "Watch Showreel")
-          ),
-          React.createElement(motion.div, {
-            animate: { y: [0, 8, 0] },
-            transition: { repeat: Infinity, duration: 2 },
-            className: "absolute bottom-8 text-white/40 text-xs"
-          }, "SCROLL")
-        )
-      );
-    };
-    
-    const WorkPage = () => {
-      const projects = [
-        { title: "AETHER REALM", category: "3D Experience", color: "#ff3366" },
-        { title: "INFINITY LOOP", category: "Branding", color: "#33ccff" },
-        { title: "NEON DREAMS", category: "WebGL", color: "#ffaa44" },
-        { title: "COSMIC IDENTITY", category: "Motion Graphics", color: "#aa66ff" }
-      ];
-      return React.createElement(PageTransition, null,
-        React.createElement("div", { className: "min-h-screen pt-32 px-6 md:px-20 pb-20" },
-          React.createElement(motion.h2, { className: "text-5xl md:text-7xl font-bold text-white mb-6" }, "Selected ", React.createElement("span", { className: "text-[#ff3366]" }, "Creations")),
-          React.createElement("div", { className: "grid md:grid-cols-2 gap-8 mt-12" },
-            projects.map((proj, idx) => React.createElement(motion.div, {
-              key: idx,
-              initial: { opacity: 0, y: 40 },
-              whileInView: { opacity: 1, y: 0 },
-              viewport: { once: true },
-              transition: { delay: idx * 0.1 },
-              whileHover: { scale: 1.02, backgroundColor: "rgba(255,255,255,0.05)" },
-              className: "bg-white/5 backdrop-blur-sm p-8 rounded-2xl border border-white/10 cursor-pointer"
-            },
-              React.createElement("div", { className: "w-12 h-12 rounded-full mb-4", style: { backgroundColor: proj.color } }),
-              React.createElement("h3", { className: "text-2xl font-bold text-white" }, proj.title),
-              React.createElement("p", { className: "text-gray-400 mt-2" }, proj.category),
-              React.createElement(motion.div, { className: "mt-6 w-12 h-0.5 bg-[#ff3366]", whileHover: { width: 48 } })
-            ))
-          )
-        )
-      );
-    };
-    
-    const ServicesPage = () => {
-      const servicesList = [
-        { title: "3D & WebGL", desc: "Immersive real-time experiences with Three.js" },
-        { title: "Motion Design", desc: "Captivating animations & brand storytelling" },
-        { title: "Brand Identity", desc: "Distinct visual language and strategic positioning" },
-        { title: "Interactive Dev", desc: "Framer Motion, React, and high-performance sites" }
-      ];
-      return React.createElement(PageTransition, null,
-        React.createElement("div", { className: "min-h-screen pt-32 px-6 md:px-20" },
-          React.createElement(motion.h2, { className: "text-5xl md:text-7xl font-bold text-white" }, "What we ", React.createElement("span", { className: "text-[#ff3366]" }, "craft")),
-          React.createElement("div", { className: "grid md:grid-cols-2 gap-12 mt-16" },
-            servicesList.map((s, i) => React.createElement(motion.div, {
-              key: i,
-              initial: { x: -30, opacity: 0 },
-              whileInView: { x: 0, opacity: 1 },
-              transition: { delay: i * 0.1 },
-              className: "border-l-4 border-[#ff3366] pl-6"
-            },
-              React.createElement("h3", { className: "text-3xl font-semibold text-white" }, s.title),
-              React.createElement("p", { className: "text-gray-300 mt-3 text-lg" }, s.desc)
-            ))
-          ),
-          React.createElement(motion.div, { className: "mt-24 bg-gradient-to-r from-[#ff3366]/20 to-transparent p-8 rounded-2xl" },
-            React.createElement("p", { className: "text-2xl text-white/90 italic" }, "“We blend art & code to build surreal digital dimensions.”")
-          )
-        )
-      );
-    };
-    
-    const AboutPage = () => {
-      return React.createElement(PageTransition, null,
-        React.createElement("div", { className: "min-h-screen pt-32 px-6 md:px-20 flex flex-col md:flex-row gap-16 items-center" },
-          React.createElement(motion.div, {
-            initial: { opacity: 0, x: -50 },
-            animate: { opacity: 1, x: 0 },
-            className: "flex-1"
-          },
-            React.createElement("h2", { className: "text-5xl md:text-6xl font-bold text-white" }, "Creative ", React.createElement("br", null), "Rebels"),
-            React.createElement("p", { className: "text-gray-300 mt-6 text-lg leading-relaxed" }, "Founded in 2020, Nebula Studio merges futuristic design with cutting-edge tech. We believe in experiences that spark emotion."),
-            React.createElement("div", { className: "mt-8 grid grid-cols-2 gap-4" },
-              React.createElement("div", null, React.createElement("span", { className: "text-4xl font-bold text-[#ff3366]" }, "15+"), React.createElement("p", { className: "text-white/60" }, "Awards")),
-              React.createElement("div", null, React.createElement("span", { className: "text-4xl font-bold text-[#ff3366]" }, "120+"), React.createElement("p", { className: "text-white/60" }, "Projects"))
-            )
-          ),
-          React.createElement(motion.div, {
-            initial: { opacity: 0, scale: 0.9 },
-            animate: { opacity: 1, scale: 1 },
-            className: "flex-1 w-full h-80 bg-white/5 rounded-3xl flex items-center justify-center backdrop-blur-sm border border-white/10"
-          },
-            React.createElement("div", { className: "text-center" },
-              React.createElement("div", { className: "text-8xl mb-2" }, "✨"),
-              React.createElement("p", { className: "text-white/70" }, "Design meets code")
-            )
-          )
-        )
-      );
-    };
-    
-    const ContactPage = () => {
-      return React.createElement(PageTransition, null,
-        React.createElement("div", { className: "min-h-screen pt-32 px-6 md:px-20 pb-20" },
-          React.createElement(motion.h2, { className: "text-5xl md:text-7xl font-bold text-white" }, "Let's ", React.createElement("span", { className: "text-[#ff3366]" }, "Collide")),
-          React.createElement("div", { className: "grid md:grid-cols-2 gap-12 mt-12" },
-            React.createElement(motion.div, { initial: { x: -30, opacity: 0 }, animate: { x: 0, opacity: 1 }, className: "space-y-6" },
-              React.createElement("input", { type: "text", placeholder: "Name", className: "w-full bg-white/5 border border-white/20 p-4 rounded-xl text-white focus:outline-none focus:border-[#ff3366]" }),
-              React.createElement("input", { type: "email", placeholder: "Email", className: "w-full bg-white/5 border border-white/20 p-4 rounded-xl text-white focus:outline-none focus:border-[#ff3366]" }),
-              React.createElement("textarea", { rows: "4", placeholder: "Tell us about your vision", className: "w-full bg-white/5 border border-white/20 p-4 rounded-xl text-white focus:outline-none focus:border-[#ff3366]" }),
-              React.createElement(motion.button, { whileHover: { scale: 1.02 }, className: "bg-[#ff3366] w-full py-4 rounded-xl font-bold text-white" }, "Send Message")
-            ),
-            React.createElement(motion.div, { initial: { opacity: 0 }, animate: { opacity: 1 }, className: "text-white/80 space-y-6" },
-              React.createElement("div", null, React.createElement("p", { className: "text-2xl font-semibold" }, "hello@nebulastudio.com")),
-              React.createElement("div", null, React.createElement("p", { className: "text-xl" }, "+1 (212) 555 0987")),
-              React.createElement("div", null, React.createElement("p", null, "New York / Berlin / Tokyo")),
-              React.createElement("div", { className: "flex gap-4 mt-8" },
-                ["IG", "TW", "BE"].map(social => React.createElement("div", { key: social, className: "w-10 h-10 rounded-full border border-white/30 flex items-center justify-center cursor-pointer hover:bg-[#ff3366] transition" }, social))
-              )
-            )
-          )
-        )
-      );
-    };
-    
-    // Main App with AnimatePresence for page transitions and route state
-    const App = () => {
-      const [currentPage, setCurrentPage] = React.useState('Home');
+      // add ambient light and point lights
+      const ambientLight = new THREE.AmbientLight(0x222222);
+      scene.add(ambientLight);
+      const pointLight = new THREE.PointLight(0xff66aa, 1, 20);
+      pointLight.position.set(2, 3, 4);
+      scene.add(pointLight);
+      const pointLight2 = new THREE.PointLight(0x2266ff, 0.8);
+      pointLight2.position.set(-2, -1, 5);
+      scene.add(pointLight2);
       
-      const renderPage = () => {
-        switch(currentPage) {
-          case 'Home': return React.createElement(HomePage);
-          case 'Work': return React.createElement(WorkPage);
-          case 'Services': return React.createElement(ServicesPage);
-          case 'About': return React.createElement(AboutPage);
-          case 'Contact': return React.createElement(ContactPage);
-          default: return React.createElement(HomePage);
-        }
+      let time = 0;
+      const animate = () => {
+        requestAnimationFrame(animate);
+        time += 0.002;
+        particlesMesh.rotation.y = time * 0.2;
+        particlesMesh.rotation.x = Math.sin(time * 0.1) * 0.1;
+        coreSphere.rotation.x = time * 0.3;
+        coreSphere.rotation.y = time * 0.5;
+        camera.position.x += (0 - camera.position.x) * 0.05;
+        camera.position.y += (Math.sin(time * 0.3) * 0.2 - camera.position.y) * 0.05;
+        camera.lookAt(0, 0, 0);
+        renderer.render(scene, camera);
       };
+      animate();
       
-      return React.createElement(React.Fragment, null,
-        React.createElement(ThreeBackground),
-        React.createElement(CustomCursor),
-        React.createElement(Navbar, { currentPage: currentPage, setPage: setCurrentPage }),
-        React.createElement(AnimatePresence, { mode: "wait" },
-          React.createElement("div", { key: currentPage, className: "relative z-10" }, renderPage())
-        ),
-        React.createElement("footer", { className: "text-center py-8 text-white/30 text-xs relative z-10" }, "NEBULA STUDIO — IMMERSIVE CREATIVE AGENCY")
-      );
+      const handleResize = () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      };
+      window.addEventListener('resize', handleResize);
     };
     
-    const container = document.getElementById('root');
-    const root = createRoot(container);
-    root.render(React.createElement(App));
+    initThreeBackground();
+    
+    // ---- Custom Cursor ----
+    const cursorDot = document.querySelector('.custom-cursor');
+    const cursorFollow = document.querySelector('.custom-cursor-follow');
+    let mouseX = 0, mouseY = 0;
+    let followX = 0, followY = 0;
+    
+    document.addEventListener('mousemove', (e) => {
+      mouseX = e.clientX;
+      mouseY = e.clientY;
+      cursorDot.style.transform = `translate(${mouseX}px, ${mouseY}px)`;
+    });
+    
+    function animateCursor() {
+      followX += (mouseX - followX) * 0.1;
+      followY += (mouseY - followY) * 0.1;
+      cursorFollow.style.transform = `translate(${followX}px, ${followY}px)`;
+      requestAnimationFrame(animateCursor);
+    }
+    animateCursor();
+    
+    // Hover effect for interactive elements
+    const interactiveElements = document.querySelectorAll('a, button, .cursor-pointer');
+    interactiveElements.forEach(el => {
+      el.addEventListener('mouseenter', () => {
+        cursorDot.style.transform = `translate(${mouseX}px, ${mouseY}px) scale(1.8)`;
+        cursorFollow.style.transform = `translate(${followX}px, ${followY}px) scale(0.6)`;
+      });
+      el.addEventListener('mouseleave', () => {
+        cursorDot.style.transform = `translate(${mouseX}px, ${mouseY}px) scale(1)`;
+        cursorFollow.style.transform = `translate(${followX}px, ${followY}px) scale(1)`;
+      });
+    });
+    
+    // ---- Page Components ----
+    const pages = {
+      Home: () => `
+        <div class="min-h-screen flex flex-col justify-center items-center px-6 text-center pt-24">
+          <div class="animate-fadeIn">
+            <h1 class="text-6xl md:text-8xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white via-pink-300 to-purple-400">
+              Where Ideas<br />Become <span class="text-[#ff3366]">Reality</span>
+            </h1>
+          </div>
+          <p class="text-gray-300 text-lg md:text-2xl max-w-2xl mt-6 font-light animate-slideUp" style="animation-delay: 0.3s">
+            Award-winning creative agency crafting digital experiences that move people.
+          </p>
+          <div class="flex gap-6 mt-12 animate-fadeIn" style="animation-delay: 0.6s">
+            <button class="bg-[#ff3366] text-white px-8 py-4 rounded-full font-semibold tracking-wide hover:scale-105 transition hover:shadow-[0_0_20px_#ff3366]">
+              Explore Work
+            </button>
+            <button class="border border-white/40 text-white px-8 py-4 rounded-full backdrop-blur-sm hover:scale-105 transition">
+              Watch Showreel
+            </button>
+          </div>
+          <div class="absolute bottom-8 text-white/40 text-xs animate-bounce">
+            SCROLL
+          </div>
+        </div>
+      `,
+      Work: () => `
+        <div class="min-h-screen pt-32 px-6 md:px-20 pb-20">
+          <h2 class="text-5xl md:text-7xl font-bold text-white mb-6">Selected <span class="text-[#ff3366]">Creations</span></h2>
+          <div class="grid md:grid-cols-2 gap-8 mt-12">
+            ${projects.map((proj, idx) => `
+              <div class="project-card bg-white/5 backdrop-blur-sm p-8 rounded-2xl border border-white/10 cursor-pointer hover:scale-[1.02] transition hover:bg-white/10" style="animation-delay: ${idx * 0.1}s">
+                <div class="w-12 h-12 rounded-full mb-4" style="background-color: ${proj.color}"></div>
+                <h3 class="text-2xl font-bold text-white">${proj.title}</h3>
+                <p class="text-gray-400 mt-2">${proj.category}</p>
+                <div class="mt-6 w-12 h-0.5 bg-[#ff3366] hover:w-48 transition-all"></div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `,
+      Services: () => `
+        <div class="min-h-screen pt-32 px-6 md:px-20 pb-20">
+          <h2 class="text-5xl md:text-7xl font-bold text-white">What we <span class="text-[#ff3366]">craft</span></h2>
+          <div class="grid md:grid-cols-2 gap-12 mt-16">
+            ${servicesList.map((s, i) => `
+              <div class="border-l-4 border-[#ff3366] pl-6" style="animation-delay: ${i * 0.1}s">
+                <h3 class="text-3xl font-semibold text-white">${s.title}</h3>
+                <p class="text-gray-300 mt-3 text-lg">${s.desc}</p>
+              </div>
+            `).join('')}
+          </div>
+          <div class="mt-24 bg-gradient-to-r from-[#ff3366]/20 to-transparent p-8 rounded-2xl">
+            <p class="text-2xl text-white/90 italic">"We blend art & code to build surreal digital dimensions."</p>
+          </div>
+        </div>
+      `,
+      About: () => `
+        <div class="min-h-screen pt-32 px-6 md:px-20 flex flex-col md:flex-row gap-16 items-center pb-20">
+          <div class="flex-1">
+            <h2 class="text-5xl md:text-6xl font-bold text-white">Creative <br/>Rebels</h2>
+            <p class="text-gray-300 mt-6 text-lg leading-relaxed">Founded in 2020, Nebula Studio merges futuristic design with cutting-edge tech. We believe in experiences that spark emotion.</p>
+            <div class="mt-8 grid grid-cols-2 gap-4">
+              <div><span class="text-4xl font-bold text-[#ff3366]">15+</span><p class="text-white/60">Awards</p></div>
+              <div><span class="text-4xl font-bold text-[#ff3366]">120+</span><p class="text-white/60">Projects</p></div>
+            </div>
+          </div>
+          <div class="flex-1 w-full h-80 bg-white/5 rounded-3xl flex items-center justify-center backdrop-blur-sm border border-white/10">
+            <div class="text-center">
+              <div class="text-8xl mb-2">✨</div>
+              <p class="text-white/70">Design meets code</p>
+            </div>
+          </div>
+        </div>
+      `,
+      Contact: () => `
+        <div class="min-h-screen pt-32 px-6 md:px-20 pb-20">
+          <h2 class="text-5xl md:text-7xl font-bold text-white">Let's <span class="text-[#ff3366]">Collide</span></h2>
+          <div class="grid md:grid-cols-2 gap-12 mt-12">
+            <div class="space-y-6">
+              <input type="text" placeholder="Name" class="w-full bg-white/5 border border-white/20 p-4 rounded-xl text-white focus:outline-none focus:border-[#ff3366] transition">
+              <input type="email" placeholder="Email" class="w-full bg-white/5 border border-white/20 p-4 rounded-xl text-white focus:outline-none focus:border-[#ff3366] transition">
+              <textarea rows="4" placeholder="Tell us about your vision" class="w-full bg-white/5 border border-white/20 p-4 rounded-xl text-white focus:outline-none focus:border-[#ff3366] transition"></textarea>
+              <button class="bg-[#ff3366] w-full py-4 rounded-xl font-bold text-white hover:scale-[1.02] transition">Send Message</button>
+            </div>
+            <div class="text-white/80 space-y-6">
+              <div><p class="text-2xl font-semibold">hello@nebulastudio.com</p></div>
+              <div><p class="text-xl">+1 (212) 555 0987</p></div>
+              <div><p>New York / Berlin / Tokyo</p></div>
+              <div class="flex gap-4 mt-8">
+                ${['IG', 'TW', 'BE'].map(social => `
+                  <div class="w-10 h-10 rounded-full border border-white/30 flex items-center justify-center cursor-pointer hover:bg-[#ff3366] transition">${social}</div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `
+    };
+    
+    const projects = [
+      { title: "AETHER REALM", category: "3D Experience", color: "#ff3366" },
+      { title: "INFINITY LOOP", category: "Branding", color: "#33ccff" },
+      { title: "NEON DREAMS", category: "WebGL", color: "#ffaa44" },
+      { title: "COSMIC IDENTITY", category: "Motion Graphics", color: "#aa66ff" }
+    ];
+    
+    const servicesList = [
+      { title: "3D & WebGL", desc: "Immersive real-time experiences with Three.js" },
+      { title: "Motion Design", desc: "Captivating animations & brand storytelling" },
+      { title: "Brand Identity", desc: "Distinct visual language and strategic positioning" },
+      { title: "Interactive Dev", desc: "Framer Motion, React, and high-performance sites" }
+    ];
+    
+    let currentPage = 'Home';
+    const app = document.getElementById('app');
+    
+    // Add CSS animations
+    const style = document.createElement('style');
+    style.textContent = `
+      @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+      @keyframes slideUp {
+        from { opacity: 0; transform: translateY(30px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .animate-fadeIn {
+        animation: fadeIn 0.8s ease forwards;
+      }
+      .animate-slideUp {
+        animation: slideUp 0.6s ease forwards;
+        opacity: 0;
+      }
+      .project-card, .border-l-4 {
+        animation: slideUp 0.6s ease forwards;
+        opacity: 0;
+      }
+    `;
+    document.head.appendChild(style);
+    
+    const renderPage = () => {
+      app.style.opacity = '0';
+      app.style.transform = 'translateY(20px)';
+      setTimeout(() => {
+        app.innerHTML = pages[currentPage]();
+        // Re-attach cursor hover effects to new buttons
+        setTimeout(() => {
+          app.style.opacity = '1';
+          app.style.transform = 'translateY(0)';
+          app.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+          
+          // Add click handlers to project cards
+          document.querySelectorAll('.project-card').forEach(card => {
+            card.addEventListener('click', () => console.log('Project clicked'));
+          });
+        }, 50);
+      }, 300);
+    };
+    
+    const changePage = (page) => {
+      if (page === currentPage) return;
+      currentPage = page;
+      renderPage();
+      
+      // Update active nav button style
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.getAttribute('data-page') === page) {
+          btn.classList.add('text-[#ff3366]', 'border-b', 'border-[#ff3366]');
+        } else {
+          btn.classList.remove('text-[#ff3366]', 'border-b', 'border-[#ff3366]');
+        }
+      });
+      
+      // Scroll to top
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+    
+    // Attach navigation event listeners
+    const attachNavListeners = () => {
+      document.querySelectorAll('[data-page]').forEach(el => {
+        el.addEventListener('click', (e) => {
+          const page = el.getAttribute('data-page');
+          changePage(page);
+        });
+      });
+    };
+    
+    // Initial render
+    renderPage();
+    attachNavListeners();
+    
+    // Re-attach listeners after page changes
+    const observer = new MutationObserver(() => {
+      attachNavListeners();
+    });
+    observer.observe(app, { childList: true, subtree: true });
   </script>
 </body>
 </html>
