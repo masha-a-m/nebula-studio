@@ -4,21 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>NEBULA STUDIO | Creative Agency</title>
-  <!-- Tailwind + Google Fonts -->
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Framer Motion and React via ESM (CDN) -->
-  <script src="https://cdn.jsdelivr.net/npm/react@18.2.0/umd/react.development.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/react-dom@18.2.0/umd/react-dom.development.js"></script>
-  <!-- Framer Motion CDN (ESM) - will import as module -->
-  <!-- Three.js CDN -->
-  <script type="importmap">
-    {
-      "imports": {
-        "framer-motion": "https://esm.sh/framer-motion@11.0.2",
-        "three": "https://esm.sh/three@0.128.0"
-      }
-    }
-  </script>
   <style>
     /* custom smooth scroll & hide default cursor for part of aesthetic */
     * {
@@ -68,18 +55,26 @@
 <body>
   <div id="root"></div>
 
+  <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@18.2.0",
+        "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+        "framer-motion": "https://esm.sh/framer-motion@11.0.2",
+        "three": "https://esm.sh/three@0.128.0"
+      }
+    }
+  </script>
+
   <script type="module">
-    import React from 'https://esm.sh/react@18.2.0';
-    import { createRoot } from 'https://esm.sh/react-dom@18.2.0/client';
+    import React from 'react';
+    import { createRoot } from 'react-dom/client';
     import { motion, AnimatePresence } from 'framer-motion';
     import * as THREE from 'three';
 
     // ---- Three.js Background Component (Interactive Particle Galaxy) ----
     const ThreeBackground = () => {
       const containerRef = React.useRef(null);
-      const sceneRef = React.useRef(null);
-      const cameraRef = React.useRef(null);
-      const rendererRef = React.useRef(null);
       const particlesRef = React.useRef(null);
       
       React.useEffect(() => {
@@ -142,10 +137,6 @@
         pointLight2.position.set(-2, -1, 5);
         scene.add(pointLight2);
         
-        cameraRef.current = camera;
-        rendererRef.current = renderer;
-        sceneRef.current = scene;
-        
         let time = 0;
         const animate = () => {
           requestAnimationFrame(animate);
@@ -177,7 +168,7 @@
         };
       }, []);
       
-      return <div ref={containerRef} className="fixed top-0 left-0 w-full h-full -z-10" />;
+      return React.createElement('div', { ref: containerRef, className: "fixed top-0 left-0 w-full h-full -z-10" });
     };
     
     // Custom Cursor Component
@@ -203,125 +194,101 @@
         };
       }, []);
       
-      return (
-        <>
-          <motion.div 
-            className="custom-cursor"
-            animate={{ x: position.x, y: position.y, scale: isHovering ? 1.8 : 1 }}
-            transition={{ type: "spring", stiffness: 800, damping: 28 }}
-          />
-          <motion.div 
-            className="custom-cursor custom-cursor-follow"
-            animate={{ x: position.x, y: position.y, scale: isHovering ? 0.6 : 1 }}
-            transition={{ type: "spring", stiffness: 400, damping: 40, delay: 0.02 }}
-          />
-        </>
+      return React.createElement(React.Fragment, null,
+        React.createElement(motion.div, {
+          className: "custom-cursor",
+          animate: { x: position.x, y: position.y, scale: isHovering ? 1.8 : 1 },
+          transition: { type: "spring", stiffness: 800, damping: 28 }
+        }),
+        React.createElement(motion.div, {
+          className: "custom-cursor custom-cursor-follow",
+          animate: { x: position.x, y: position.y, scale: isHovering ? 0.6 : 1 },
+          transition: { type: "spring", stiffness: 400, damping: 40, delay: 0.02 }
+        })
       );
     };
     
     // Layout wrapper with page transitions
     const PageTransition = ({ children }) => (
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -20 }}
-        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-        className="relative z-10"
-      >
-        {children}
-      </motion.div>
+      React.createElement(motion.div, {
+        initial: { opacity: 0, y: 20 },
+        animate: { opacity: 1, y: 0 },
+        exit: { opacity: 0, y: -20 },
+        transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] },
+        className: "relative z-10"
+      }, children)
     );
     
     // Navigation Component
     const Navbar = ({ currentPage, setPage }) => {
       const navItems = ['Home', 'Work', 'Services', 'About', 'Contact'];
-      return (
-        <motion.nav 
-          initial={{ y: -80, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ duration: 0.6, type: "spring" }}
-          className="fixed top-0 left-0 w-full flex justify-between items-center px-8 py-6 md:px-16 z-50 mix-blend-difference"
-        >
-          <motion.div 
-            whileHover={{ scale: 1.05 }}
-            className="text-white text-2xl font-bold tracking-tighter cursor-pointer"
-            onClick={() => setPage('Home')}
-          >
-            NEBULA<span className="text-[#ff3366]">//</span>
-          </motion.div>
-          <div className="hidden md:flex gap-10 text-white/80 text-sm font-mono tracking-wider">
-            {navItems.map((item) => (
-              <motion.button
-                key={item}
-                whileHover={{ scale: 1.1, color: '#ff3366' }}
-                onClick={() => setPage(item)}
-                className={`transition-colors ${currentPage === item ? 'text-[#ff3366] border-b border-[#ff3366]' : 'text-white/70'}`}
-              >
-                {item}
-              </motion.button>
-            ))}
-          </div>
-          <motion.button 
-            whileTap={{ scale: 0.95 }}
-            className="bg-white/10 backdrop-blur-sm px-5 py-2 rounded-full text-sm text-white border border-white/30 hover:bg-[#ff3366]/80 transition"
-            onClick={() => setPage('Contact')}
-          >
-            Let's Talk
-          </motion.button>
-        </motion.nav>
+      return React.createElement(motion.nav, {
+        initial: { y: -80, opacity: 0 },
+        animate: { y: 0, opacity: 1 },
+        transition: { duration: 0.6, type: "spring" },
+        className: "fixed top-0 left-0 w-full flex justify-between items-center px-8 py-6 md:px-16 z-50 mix-blend-difference"
+      },
+        React.createElement(motion.div, {
+          whileHover: { scale: 1.05 },
+          className: "text-white text-2xl font-bold tracking-tighter cursor-pointer",
+          onClick: () => setPage('Home')
+        }, "NEBULA", React.createElement("span", { className: "text-[#ff3366]" }, "//")),
+        React.createElement("div", { className: "hidden md:flex gap-10 text-white/80 text-sm font-mono tracking-wider" },
+          navItems.map((item) => React.createElement(motion.button, {
+            key: item,
+            whileHover: { scale: 1.1, color: '#ff3366' },
+            onClick: () => setPage(item),
+            className: `transition-colors ${currentPage === item ? 'text-[#ff3366] border-b border-[#ff3366]' : 'text-white/70'}`
+          }, item))
+        ),
+        React.createElement(motion.button, {
+          whileTap: { scale: 0.95 },
+          className: "bg-white/10 backdrop-blur-sm px-5 py-2 rounded-full text-sm text-white border border-white/30 hover:bg-[#ff3366]/80 transition",
+          onClick: () => setPage('Contact')
+        }, "Let's Talk")
       );
     };
     
     // ---- PAGE COMPONENTS ----
     const HomePage = () => {
-      return (
-        <PageTransition>
-          <div className="min-h-screen flex flex-col justify-center items-center px-6 text-center pt-24">
-            <motion.div
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 0.8, delay: 0.2 }}
-            >
-              <h1 className="text-6xl md:text-8xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white via-pink-300 to-purple-400">
-                Where Ideas<br />Become <span className="text-[#ff3366]">Reality</span>
-              </h1>
-            </motion.div>
-            <motion.p 
-              initial={{ y: 30, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.5, duration: 0.6 }}
-              className="text-gray-300 text-lg md:text-2xl max-w-2xl mt-6 font-light"
-            >
-              Award-winning creative agency crafting digital experiences that move people.
-            </motion.p>
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.8 }}
-              className="flex gap-6 mt-12"
-            >
-              <motion.button 
-                whileHover={{ scale: 1.05, boxShadow: "0 0 20px #ff3366" }}
-                className="bg-[#ff3366] text-white px-8 py-4 rounded-full font-semibold tracking-wide"
-              >
-                Explore Work
-              </motion.button>
-              <motion.button 
-                whileHover={{ scale: 1.05 }}
-                className="border border-white/40 text-white px-8 py-4 rounded-full backdrop-blur-sm"
-              >
-                Watch Showreel
-              </motion.button>
-            </motion.div>
-            <motion.div 
-              animate={{ y: [0, 8, 0] }}
-              transition={{ repeat: Infinity, duration: 2 }}
-              className="absolute bottom-8 text-white/40 text-xs"
-            >
-              SCROLL
-            </motion.div>
-          </div>
-        </PageTransition>
+      return React.createElement(PageTransition, null,
+        React.createElement("div", { className: "min-h-screen flex flex-col justify-center items-center px-6 text-center pt-24" },
+          React.createElement(motion.div, {
+            initial: { scale: 0.8, opacity: 0 },
+            animate: { scale: 1, opacity: 1 },
+            transition: { duration: 0.8, delay: 0.2 }
+          },
+            React.createElement("h1", { className: "text-6xl md:text-8xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white via-pink-300 to-purple-400" },
+              "Where Ideas", React.createElement("br", null), "Become ", React.createElement("span", { className: "text-[#ff3366]" }, "Reality")
+            )
+          ),
+          React.createElement(motion.p, {
+            initial: { y: 30, opacity: 0 },
+            animate: { y: 0, opacity: 1 },
+            transition: { delay: 0.5, duration: 0.6 },
+            className: "text-gray-300 text-lg md:text-2xl max-w-2xl mt-6 font-light"
+          }, "Award-winning creative agency crafting digital experiences that move people."),
+          React.createElement(motion.div, {
+            initial: { opacity: 0 },
+            animate: { opacity: 1 },
+            transition: { delay: 0.8 },
+            className: "flex gap-6 mt-12"
+          },
+            React.createElement(motion.button, {
+              whileHover: { scale: 1.05, boxShadow: "0 0 20px #ff3366" },
+              className: "bg-[#ff3366] text-white px-8 py-4 rounded-full font-semibold tracking-wide"
+            }, "Explore Work"),
+            React.createElement(motion.button, {
+              whileHover: { scale: 1.05 },
+              className: "border border-white/40 text-white px-8 py-4 rounded-full backdrop-blur-sm"
+            }, "Watch Showreel")
+          ),
+          React.createElement(motion.div, {
+            animate: { y: [0, 8, 0] },
+            transition: { repeat: Infinity, duration: 2 },
+            className: "absolute bottom-8 text-white/40 text-xs"
+          }, "SCROLL")
+        )
       );
     };
     
@@ -332,30 +299,26 @@
         { title: "NEON DREAMS", category: "WebGL", color: "#ffaa44" },
         { title: "COSMIC IDENTITY", category: "Motion Graphics", color: "#aa66ff" }
       ];
-      return (
-        <PageTransition>
-          <div className="min-h-screen pt-32 px-6 md:px-20 pb-20">
-            <motion.h2 className="text-5xl md:text-7xl font-bold text-white mb-6">Selected <span className="text-[#ff3366]">Creations</span></motion.h2>
-            <div className="grid md:grid-cols-2 gap-8 mt-12">
-              {projects.map((proj, idx) => (
-                <motion.div
-                  key={idx}
-                  initial={{ opacity: 0, y: 40 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: idx * 0.1 }}
-                  whileHover={{ scale: 1.02, backgroundColor: "rgba(255,255,255,0.05)" }}
-                  className="bg-white/5 backdrop-blur-sm p-8 rounded-2xl border border-white/10 cursor-pointer"
-                >
-                  <div className="w-12 h-12 rounded-full mb-4" style={{ backgroundColor: proj.color }} />
-                  <h3 className="text-2xl font-bold text-white">{proj.title}</h3>
-                  <p className="text-gray-400 mt-2">{proj.category}</p>
-                  <motion.div className="mt-6 w-12 h-0.5 bg-[#ff3366]" whileHover={{ width: 48 }} />
-                </motion.div>
-              ))}
-            </div>
-          </div>
-        </PageTransition>
+      return React.createElement(PageTransition, null,
+        React.createElement("div", { className: "min-h-screen pt-32 px-6 md:px-20 pb-20" },
+          React.createElement(motion.h2, { className: "text-5xl md:text-7xl font-bold text-white mb-6" }, "Selected ", React.createElement("span", { className: "text-[#ff3366]" }, "Creations")),
+          React.createElement("div", { className: "grid md:grid-cols-2 gap-8 mt-12" },
+            projects.map((proj, idx) => React.createElement(motion.div, {
+              key: idx,
+              initial: { opacity: 0, y: 40 },
+              whileInView: { opacity: 1, y: 0 },
+              viewport: { once: true },
+              transition: { delay: idx * 0.1 },
+              whileHover: { scale: 1.02, backgroundColor: "rgba(255,255,255,0.05)" },
+              className: "bg-white/5 backdrop-blur-sm p-8 rounded-2xl border border-white/10 cursor-pointer"
+            },
+              React.createElement("div", { className: "w-12 h-12 rounded-full mb-4", style: { backgroundColor: proj.color } }),
+              React.createElement("h3", { className: "text-2xl font-bold text-white" }, proj.title),
+              React.createElement("p", { className: "text-gray-400 mt-2" }, proj.category),
+              React.createElement(motion.div, { className: "mt-6 w-12 h-0.5 bg-[#ff3366]", whileHover: { width: 48 } })
+            ))
+          )
+        )
       );
     };
     
@@ -366,86 +329,78 @@
         { title: "Brand Identity", desc: "Distinct visual language and strategic positioning" },
         { title: "Interactive Dev", desc: "Framer Motion, React, and high-performance sites" }
       ];
-      return (
-        <PageTransition>
-          <div className="min-h-screen pt-32 px-6 md:px-20">
-            <motion.h2 className="text-5xl md:text-7xl font-bold text-white">What we <span className="text-[#ff3366]">craft</span></motion.h2>
-            <div className="grid md:grid-cols-2 gap-12 mt-16">
-              {servicesList.map((s, i) => (
-                <motion.div 
-                  key={i}
-                  initial={{ x: -30, opacity: 0 }}
-                  whileInView={{ x: 0, opacity: 1 }}
-                  transition={{ delay: i * 0.1 }}
-                  className="border-l-4 border-[#ff3366] pl-6"
-                >
-                  <h3 className="text-3xl font-semibold text-white">{s.title}</h3>
-                  <p className="text-gray-300 mt-3 text-lg">{s.desc}</p>
-                </motion.div>
-              ))}
-            </div>
-            <motion.div className="mt-24 bg-gradient-to-r from-[#ff3366]/20 to-transparent p-8 rounded-2xl">
-              <p className="text-2xl text-white/90 italic">“We blend art & code to build surreal digital dimensions.”</p>
-            </motion.div>
-          </div>
-        </PageTransition>
+      return React.createElement(PageTransition, null,
+        React.createElement("div", { className: "min-h-screen pt-32 px-6 md:px-20" },
+          React.createElement(motion.h2, { className: "text-5xl md:text-7xl font-bold text-white" }, "What we ", React.createElement("span", { className: "text-[#ff3366]" }, "craft")),
+          React.createElement("div", { className: "grid md:grid-cols-2 gap-12 mt-16" },
+            servicesList.map((s, i) => React.createElement(motion.div, {
+              key: i,
+              initial: { x: -30, opacity: 0 },
+              whileInView: { x: 0, opacity: 1 },
+              transition: { delay: i * 0.1 },
+              className: "border-l-4 border-[#ff3366] pl-6"
+            },
+              React.createElement("h3", { className: "text-3xl font-semibold text-white" }, s.title),
+              React.createElement("p", { className: "text-gray-300 mt-3 text-lg" }, s.desc)
+            ))
+          ),
+          React.createElement(motion.div, { className: "mt-24 bg-gradient-to-r from-[#ff3366]/20 to-transparent p-8 rounded-2xl" },
+            React.createElement("p", { className: "text-2xl text-white/90 italic" }, "“We blend art & code to build surreal digital dimensions.”")
+          )
+        )
       );
     };
     
     const AboutPage = () => {
-      return (
-        <PageTransition>
-          <div className="min-h-screen pt-32 px-6 md:px-20 flex flex-col md:flex-row gap-16 items-center">
-            <motion.div 
-              initial={{ opacity: 0, x: -50 }}
-              animate={{ opacity: 1, x: 0 }}
-              className="flex-1"
-            >
-              <h2 className="text-5xl md:text-6xl font-bold text-white">Creative <br/>Rebels</h2>
-              <p className="text-gray-300 mt-6 text-lg leading-relaxed">Founded in 2020, Nebula Studio merges futuristic design with cutting-edge tech. We believe in experiences that spark emotion.</p>
-              <div className="mt-8 grid grid-cols-2 gap-4">
-                <div><span className="text-4xl font-bold text-[#ff3366]">15+</span><p className="text-white/60">Awards</p></div>
-                <div><span className="text-4xl font-bold text-[#ff3366]">120+</span><p className="text-white/60">Projects</p></div>
-              </div>
-            </motion.div>
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="flex-1 w-full h-80 bg-white/5 rounded-3xl flex items-center justify-center backdrop-blur-sm border border-white/10"
-            >
-              <div className="text-center">
-                <div className="text-8xl mb-2">✨</div>
-                <p className="text-white/70">Design meets code</p>
-              </div>
-            </motion.div>
-          </div>
-        </PageTransition>
+      return React.createElement(PageTransition, null,
+        React.createElement("div", { className: "min-h-screen pt-32 px-6 md:px-20 flex flex-col md:flex-row gap-16 items-center" },
+          React.createElement(motion.div, {
+            initial: { opacity: 0, x: -50 },
+            animate: { opacity: 1, x: 0 },
+            className: "flex-1"
+          },
+            React.createElement("h2", { className: "text-5xl md:text-6xl font-bold text-white" }, "Creative ", React.createElement("br", null), "Rebels"),
+            React.createElement("p", { className: "text-gray-300 mt-6 text-lg leading-relaxed" }, "Founded in 2020, Nebula Studio merges futuristic design with cutting-edge tech. We believe in experiences that spark emotion."),
+            React.createElement("div", { className: "mt-8 grid grid-cols-2 gap-4" },
+              React.createElement("div", null, React.createElement("span", { className: "text-4xl font-bold text-[#ff3366]" }, "15+"), React.createElement("p", { className: "text-white/60" }, "Awards")),
+              React.createElement("div", null, React.createElement("span", { className: "text-4xl font-bold text-[#ff3366]" }, "120+"), React.createElement("p", { className: "text-white/60" }, "Projects"))
+            )
+          ),
+          React.createElement(motion.div, {
+            initial: { opacity: 0, scale: 0.9 },
+            animate: { opacity: 1, scale: 1 },
+            className: "flex-1 w-full h-80 bg-white/5 rounded-3xl flex items-center justify-center backdrop-blur-sm border border-white/10"
+          },
+            React.createElement("div", { className: "text-center" },
+              React.createElement("div", { className: "text-8xl mb-2" }, "✨"),
+              React.createElement("p", { className: "text-white/70" }, "Design meets code")
+            )
+          )
+        )
       );
     };
     
     const ContactPage = () => {
-      return (
-        <PageTransition>
-          <div className="min-h-screen pt-32 px-6 md:px-20 pb-20">
-            <motion.h2 className="text-5xl md:text-7xl font-bold text-white">Let's <span className="text-[#ff3366]">Collide</span></motion.h2>
-            <div className="grid md:grid-cols-2 gap-12 mt-12">
-              <motion.div initial={{ x: -30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} className="space-y-6">
-                <input type="text" placeholder="Name" className="w-full bg-white/5 border border-white/20 p-4 rounded-xl text-white focus:outline-none focus:border-[#ff3366]" />
-                <input type="email" placeholder="Email" className="w-full bg-white/5 border border-white/20 p-4 rounded-xl text-white focus:outline-none focus:border-[#ff3366]" />
-                <textarea rows="4" placeholder="Tell us about your vision" className="w-full bg-white/5 border border-white/20 p-4 rounded-xl text-white focus:outline-none focus:border-[#ff3366]"></textarea>
-                <motion.button whileHover={{ scale: 1.02 }} className="bg-[#ff3366] w-full py-4 rounded-xl font-bold text-white">Send Message</motion.button>
-              </motion.div>
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-white/80 space-y-6">
-                <div><p className="text-2xl font-semibold">hello@nebulastudio.com</p></div>
-                <div><p className="text-xl">+1 (212) 555 0987</p></div>
-                <div><p>New York / Berlin / Tokyo</p></div>
-                <div className="flex gap-4 mt-8">
-                  {["IG", "TW", "BE"].map(social => <div key={social} className="w-10 h-10 rounded-full border border-white/30 flex items-center justify-center cursor-pointer hover:bg-[#ff3366] transition">{social}</div>)}
-                </div>
-              </motion.div>
-            </div>
-          </div>
-        </PageTransition>
+      return React.createElement(PageTransition, null,
+        React.createElement("div", { className: "min-h-screen pt-32 px-6 md:px-20 pb-20" },
+          React.createElement(motion.h2, { className: "text-5xl md:text-7xl font-bold text-white" }, "Let's ", React.createElement("span", { className: "text-[#ff3366]" }, "Collide")),
+          React.createElement("div", { className: "grid md:grid-cols-2 gap-12 mt-12" },
+            React.createElement(motion.div, { initial: { x: -30, opacity: 0 }, animate: { x: 0, opacity: 1 }, className: "space-y-6" },
+              React.createElement("input", { type: "text", placeholder: "Name", className: "w-full bg-white/5 border border-white/20 p-4 rounded-xl text-white focus:outline-none focus:border-[#ff3366]" }),
+              React.createElement("input", { type: "email", placeholder: "Email", className: "w-full bg-white/5 border border-white/20 p-4 rounded-xl text-white focus:outline-none focus:border-[#ff3366]" }),
+              React.createElement("textarea", { rows: "4", placeholder: "Tell us about your vision", className: "w-full bg-white/5 border border-white/20 p-4 rounded-xl text-white focus:outline-none focus:border-[#ff3366]" }),
+              React.createElement(motion.button, { whileHover: { scale: 1.02 }, className: "bg-[#ff3366] w-full py-4 rounded-xl font-bold text-white" }, "Send Message")
+            ),
+            React.createElement(motion.div, { initial: { opacity: 0 }, animate: { opacity: 1 }, className: "text-white/80 space-y-6" },
+              React.createElement("div", null, React.createElement("p", { className: "text-2xl font-semibold" }, "hello@nebulastudio.com")),
+              React.createElement("div", null, React.createElement("p", { className: "text-xl" }, "+1 (212) 555 0987")),
+              React.createElement("div", null, React.createElement("p", null, "New York / Berlin / Tokyo")),
+              React.createElement("div", { className: "flex gap-4 mt-8" },
+                ["IG", "TW", "BE"].map(social => React.createElement("div", { key: social, className: "w-10 h-10 rounded-full border border-white/30 flex items-center justify-center cursor-pointer hover:bg-[#ff3366] transition" }, social))
+              )
+            )
+          )
+        )
       );
     };
     
@@ -455,29 +410,23 @@
       
       const renderPage = () => {
         switch(currentPage) {
-          case 'Home': return <HomePage />;
-          case 'Work': return <WorkPage />;
-          case 'Services': return <ServicesPage />;
-          case 'About': return <AboutPage />;
-          case 'Contact': return <ContactPage />;
-          default: return <HomePage />;
+          case 'Home': return React.createElement(HomePage);
+          case 'Work': return React.createElement(WorkPage);
+          case 'Services': return React.createElement(ServicesPage);
+          case 'About': return React.createElement(AboutPage);
+          case 'Contact': return React.createElement(ContactPage);
+          default: return React.createElement(HomePage);
         }
       };
       
-      return (
-        <>
-          <ThreeBackground />
-          <CustomCursor />
-          <Navbar currentPage={currentPage} setPage={setCurrentPage} />
-          <AnimatePresence mode="wait">
-            <div key={currentPage} className="relative z-10">
-              {renderPage()}
-            </div>
-          </AnimatePresence>
-          <footer className="text-center py-8 text-white/30 text-xs relative z-10">
-            NEBULA STUDIO — IMMERSIVE CREATIVE AGENCY
-          </footer>
-        </>
+      return React.createElement(React.Fragment, null,
+        React.createElement(ThreeBackground),
+        React.createElement(CustomCursor),
+        React.createElement(Navbar, { currentPage: currentPage, setPage: setCurrentPage }),
+        React.createElement(AnimatePresence, { mode: "wait" },
+          React.createElement("div", { key: currentPage, className: "relative z-10" }, renderPage())
+        ),
+        React.createElement("footer", { className: "text-center py-8 text-white/30 text-xs relative z-10" }, "NEBULA STUDIO — IMMERSIVE CREATIVE AGENCY")
       );
     };
     
